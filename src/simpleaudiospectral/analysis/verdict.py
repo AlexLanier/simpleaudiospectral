@@ -11,6 +11,10 @@ MP3_HF_SD = 10  # dB: above this the sfb21 band behaves like LAME's
 STEADY_HF_SD = 8  # dB: below this it behaves like AAC, Opus, Vorbis or lossless
 LOSSY_MAX_KHZ = 20.8  # a wall below this is an encoder, not an anti-alias filter
 ANTI_ALIAS_KHZ = 21.4  # a wall above this is a lossless source's anti-alias filter
+# A 320k MP3 keeps content to its own lowpass: LAME's transition band is 20.09
+# to 20.63 kHz (README, "Reference lines"), measured 20.2 to 20.3 kHz.
+MP3_320_MIN_KHZ = 20.0
+MP3_320_MIN_BPS = 315_000  # container bit rate; tags can push it above 320000
 UPSAMPLE_HIRES_DB = -45  # top octave this far below the midrange: nothing is there
 STANDARD_RATES = (16000, 22050, 32000, 44100, 48000)
 
@@ -39,6 +43,14 @@ def codec_family(cutoff_hz: float | None, hf_sd: float | None, drop: float) -> s
     return None
 
 
+def full_band_mp3_320(codec: str | None, bitrate: int, cutoff_hz: float | None) -> bool:
+    """A 320k MP3 whose wall is where its own encoder puts it. An Opus source
+    re-encoded to 320k has the same wall and cannot be told apart here."""
+    if codec != "mp3" or bitrate < MP3_320_MIN_BPS or not cutoff_hz:
+        return False
+    return MP3_320_MIN_KHZ <= cutoff_hz / 1000 < ANTI_ALIAS_KHZ
+
+
 def resampled_source(cutoff_hz: float | None, hf_sd: float | None, nyq: float) -> int | None:
     """The standard rate a file was resampled from: a wall within 5% under that
     rate's Nyquist, which is where a resampler's anti-alias filter sits. An
@@ -62,6 +74,7 @@ def verdict_for(
     hires_db: float | None,
     family: str | None = None,
     resampled_from: int | None = None,
+    mp3_320: bool = False,
 ) -> tuple[str, str]:
     """(sentence, level) where level is "ok", "warn" or "bad"."""
     khz = cutoff_hz / 1000 if cutoff_hz else None
@@ -80,6 +93,8 @@ def verdict_for(
         return f"No lowpass. Content reaches {extent_hz / 1000:.1f} of {nyq / 1000:.2f} kHz.", "ok"
     if khz >= ANTI_ALIAS_KHZ:
         return f"Lowpass at {khz:.1f} kHz: the anti-alias filter of a lossless source.", "ok"
+    if mp3_320:
+        return f"Lowpass at {khz:.1f} kHz: normal for a 320k MP3. An Opus source would look the same.", "ok"
     if family:
         level = "bad" if khz < LOSSY_MAX_KHZ else "warn"
         return f"Lowpass at {khz:.1f} kHz, {drop:.0f} dB drop: {family}.", level

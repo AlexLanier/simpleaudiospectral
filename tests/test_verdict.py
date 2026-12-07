@@ -2,8 +2,10 @@
 
 from typing import Any
 
+import numpy as np
 import pytest
 
+from simpleaudiospectral.analysis.report import analysis_result
 from simpleaudiospectral.analysis.verdict import codec_family, resampled_source, verdict_for
 
 
@@ -89,3 +91,36 @@ def test_verdict_levels():
     assert "resampled to 48 kHz" in verdict_for(**CASES[4])[0]
     text, level = verdict_for(**CASES[5])
     assert level == "bad" and "upsampled" in text and "19.0 kHz: MP3 V2/192k" in text
+
+
+@pytest.mark.parametrize(
+    ("codec", "bitrate", "khz", "level"),
+    [
+        ("mp3", 320_073, 20.2, "ok"),  # a genuine LAME 320k
+        ("mp3", 320_073, 16.8, "bad"),  # a 128k re-encoded to 320k
+        ("mp3", 320_073, 19.5, "bad"),  # a 256k re-encoded to 320k
+        ("mp3", 256_000, 20.2, "bad"),  # not a 320k file
+        ("flac", 975_000, 20.2, "bad"),  # a 320k MP3 re-wrapped as lossless
+    ],
+)
+def test_only_a_full_band_320k_mp3_passes(codec, bitrate, khz, level):
+    lp = {
+        "cutoff_hz": khz * 1000,
+        "drop": 40.0,
+        "nyq": 22050.0,
+        "extent_hz": 22050.0,
+        "hires_db": None,
+        "freqs": np.linspace(0, 22050, 4097),
+        "k": 8,
+        "shelf16": False,
+        "sdrop": 0.0,
+        "crt": None,
+        "ref": -40.0,
+        "p90": np.zeros(4097),
+        "med": None,
+    }
+    res = analysis_result(lp, 44100, 44100 * 60, 4.2, -14.0, np.zeros(0), 100, codec, bitrate)
+    assert res["level"] == level
+    assert len(res["verdict"]) <= 130
+    if level == "ok":
+        assert res["family"] == "MP3 320k"

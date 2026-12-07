@@ -181,7 +181,11 @@ def measure(path: str, mm: np.memmap, sr: int, progress: Progress) -> dict:
 
     side_db = side_level_db(sm.total_ss["mix"] / max(1, n), sm.total_ss["side"] / max(1, n))
     analysis = (
-        analysis_result(lp, sr, n, hf_sd, side_db, sm.ss["b05"]["mix"], used) if n >= SPEC_N * 4 else None
+        analysis_result(
+            lp, sr, n, hf_sd, side_db, sm.ss["b05"]["mix"], used, meta["codecName"], meta["bitrate"]
+        )
+        if n >= SPEC_N * 4
+        else None
     )
 
     per = {"left": None, "right": None, "side": None}

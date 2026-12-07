@@ -2,7 +2,7 @@
 
 import numpy as np
 
-from .verdict import codec_family, resampled_source, verdict_for
+from .verdict import codec_family, full_band_mp3_320, resampled_source, verdict_for
 
 
 def loudest_window(b05: np.ndarray, n_samples: int, sr: int, seconds: float = 8.0) -> float:
@@ -14,15 +14,28 @@ def loudest_window(b05: np.ndarray, n_samples: int, sr: int, seconds: float = 8.
     return float(np.argmax(np.convolve(b05, np.ones(w), mode="valid")) * 0.5)
 
 
-def analysis_result(lp: dict, sr: int, n_samples: int, hf_sd, side_db, b05, used: int) -> dict:
+def analysis_result(
+    lp: dict,
+    sr: int,
+    n_samples: int,
+    hf_sd,
+    side_db,
+    b05,
+    used: int,
+    codec: str | None = None,
+    bitrate: int = 0,
+) -> dict:
     """lp is analysis.lowpass.lowpass(); hf_sd the sfb21 variability (dB) or None."""
     cutoff_hz, drop, nyq = lp["cutoff_hz"], lp["drop"], lp["nyq"]
     if hf_sd is not None:
         hf_sd = round(hf_sd, 1)
     resampled_from = resampled_source(cutoff_hz, hf_sd, nyq)
     family = codec_family(cutoff_hz, hf_sd, drop)
+    mp3_320 = full_band_mp3_320(codec, bitrate, cutoff_hz)
+    if mp3_320:
+        family = "MP3 320k"
     verdict, level = verdict_for(
-        cutoff_hz, drop, lp["extent_hz"], nyq, sr, lp["hires_db"], family, resampled_from
+        cutoff_hz, drop, lp["extent_hz"], nyq, sr, lp["hires_db"], family, resampled_from, mp3_320
     )
     freqs, k = lp["freqs"], lp["k"]
     step = max(1, int(25 / freqs[1]))

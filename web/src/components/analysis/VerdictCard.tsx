@@ -15,7 +15,9 @@ const MONO_SIDE_DB = -60
 /** The verdict with its evidence badges, at the top of the panel. */
 export function VerdictCard({ info }: { info: Info }) {
   const a = info.analysis
-  const lv = a ? LEVEL[a.level] : LEVEL.warn
+  const level = a ? LEVEL[a.level] : LEVEL.warn
+  // A lossy file can pass, but must not be called lossless.
+  const lv = a?.level === "ok" && info.codecName === "mp3" ? { ...level, label: "Full-band MP3" } : level
   const padded = info.bitDepthUsed && /^16\/(24|32)/.test(info.bitDepthUsed)
   const mono = a && a.sideDb < MONO_SIDE_DB
   return (

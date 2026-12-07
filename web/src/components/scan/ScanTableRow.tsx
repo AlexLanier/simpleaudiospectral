@@ -6,8 +6,10 @@ import { cn } from "@/lib/utils"
 const ICON = { ok: CheckCircle2, warn: AlertTriangle, bad: XCircle }
 const TONE = { ok: "text-success", warn: "text-warning", bad: "text-destructive" }
 
-const levelText = (l: ScanRow["level"]) =>
-  l === "ok" ? "looks lossless" : l === "bad" ? "suspect transcode" : "check manually"
+const levelText = ({ level, codec }: ScanRow) => {
+  if (level === "ok") return codec === "mp3" ? "full-band MP3" : "looks lossless"
+  return level === "bad" ? "suspect transcode" : "check manually"
+}
 
 interface ScanTableRowProps {
   r: ScanRow
@@ -25,7 +27,7 @@ export function ScanTableRow({ r, odd, onOpen }: ScanTableRowProps) {
       onKeyDown={e => {
         if (e.key === "Enter" && !r.error) onOpen()
       }}
-      aria-label={`${r.name}: ${levelText(r.level)}${r.cutoffHz ? `, cut-off ${(r.cutoffHz / 1000).toFixed(1)} kilohertz` : ""}`}
+      aria-label={`${r.name}: ${levelText(r)}${r.cutoffHz ? `, cut-off ${(r.cutoffHz / 1000).toFixed(1)} kilohertz` : ""}`}
       className={cn("cursor-pointer border-b border-border/60 hover:bg-accent", odd && "bg-warning/5")}
     >
       <td className="px-3 py-2">
@@ -46,7 +48,7 @@ export function ScanTableRow({ r, odd, onOpen }: ScanTableRowProps) {
         {r.cutoffHz ? `${(r.cutoffHz / 1000).toFixed(2)} kHz` : "none"}
       </td>
       <td className="px-3 py-2 whitespace-nowrap">
-        {r.family ?? (r.level === "ok" ? "lossless" : "-")}
+        {r.family ?? (r.level === "ok" ? (r.codec === "mp3" ? "MP3" : "lossless") : "-")}
         {r.shelf16k ? " + 16k shelf" : ""}
       </td>
       <td className="px-3 py-2 font-mono">{r.hfSd ?? "-"}</td>

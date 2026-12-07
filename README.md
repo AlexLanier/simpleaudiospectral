@@ -369,6 +369,8 @@ Limits worth knowing:
   only by bit allocation, so it varies with the material and can sit at or
   above the 20.6 kHz of 320 kbps; the two cannot be told apart by lowpass
   alone.
+- A 320 kbps MP3 with its wall at 20 kHz or higher passes as a full-band
+  MP3. An Opus source re-encoded to 320 kbps has the same wall and passes too.
 - Old ADD masters can top out near 16 kHz. A master rolls off softly, while
   a codec edge is flat and constant; the zoom view shows the difference.
 
